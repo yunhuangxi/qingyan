@@ -1,0 +1,10 @@
+fixture,stage,install_files,data_files,registry_keys
+Alpha,before,4,2,3
+Beta,before,4,2,3
+Delayed,before,4,2,1
+Alpha,vendor,4,2,2
+Beta,vendor,2,2,3
+Delayed,vendor,4,2,0
+Alpha,final,0,0,0
+Beta,final,0,0,0
+Delayed,final,0,0,0
