@@ -1,0 +1,17 @@
+/artifacts/
+/build/
+/dist/
+/qa/
+/outputs/
+/uv-cache/
+/resources/NotoSerifSC.ttf
+*.log
+*.pdb
+*.obj
+*.res
+*.bak
+*.tmp
+*.exe
+.env
+.vs/
+__pycache__/
