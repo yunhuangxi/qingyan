@@ -10,6 +10,8 @@
 *.txt -text
 SHA256SUMS text eol=lf
 *.zip binary
+*.qdb binary
+*.sha256 text eol=lf
 *.ico binary
 *.png binary
 *.jpg binary

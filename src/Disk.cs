@@ -182,8 +182,11 @@ public partial class Files{
  [StructLayout(LayoutKind.Sequential)]public struct FileInfoN{public uint a,c1,c2,b1,b2,w1,w2,vol,hi,lo,nlink,idxh,idxl;public string ID=>vol+"-"+idxh+"-"+idxl+"-"+c1+"-"+c2;}
  [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]static extern SafeFileHandle CreateFile(string f,uint access,uint share,IntPtr sec,uint disposition,uint flags,IntPtr template);
  [DllImport("kernel32.dll",SetLastError=true)]public static extern bool GetFileInformationByHandle(SafeFileHandle h,out FileInfoN inf);
- public static FileStream Open(Item f,out string id,bool change=false,bool single=false){
- if(change||!single)Guard(f.P);else if(!C.Local(f.P))throw new IOException("仅可处理本机文件");var h=CreateFile(Long(f.P),0x80000000u|(change?0x10000u:0),1,IntPtr.Zero,3,0x08200000,IntPtr.Zero);
+ public static FileStream Open(Item f,out string id,bool change=false,bool single=false)=>OpenChecked(f,out id,change,single,false);
+ // Walk has checked the entire parent chain. Still verify the leaf, final path and metadata by handle.
+ internal static FileStream ScanRead(Item f,out string id)=>OpenChecked(f,out id,false,false,true);
+ static FileStream OpenChecked(Item f,out string id,bool change,bool single,bool checkedParent){
+ if(change||!single&&!checkedParent)Guard(f.P);else if(!C.Local(f.P))throw new IOException("仅可处理本机文件");var h=CreateFile(Long(f.P),0x80000000u|(change?0x10000u:0),1,IntPtr.Zero,3,0x08200000,IntPtr.Zero);
  if(h.IsInvalid){int e=Marshal.GetLastWin32Error();h.Dispose();throw new Win32Exception(e);}
  var resolved=new StringBuilder(f.P.Length+20);uint len=GetFinalPathNameByHandle(h,resolved,(uint)resolved.Capacity,0);
  if(len==0||len>=resolved.Capacity||!C.Eq(resolved.ToString(),Long(f.P))){h.Dispose();throw new IOException("路径变化或目标不可核实");}

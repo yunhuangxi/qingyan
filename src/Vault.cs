@@ -9,7 +9,7 @@ using System.Threading;
 public class Receipt{
  public string ID,Source,Hash,Destination,When,Reason;public long Bytes,Stamp;
 }
-public static class Vault{
+public static partial class Vault{
  public static string Folder=>C.Data("vault");
  [DllImport("kernel32.dll",SetLastError=true)]static extern bool SetFileInformationByHandle(SafeFileHandle h,int type,ref int info,uint len);
  static void Drop(FileStream fs){int b=1;if(!SetFileInformationByHandle(fs.SafeFileHandle,4,ref b,4))throw new Win32Exception(Marshal.GetLastWin32Error());}

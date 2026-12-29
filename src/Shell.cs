@@ -81,7 +81,7 @@ public partial class Shell:Window{
  Place(title,adminButton,Dock.Right);NavigationTools(title);
  Place(right,title,Dock.Top);
  var foot=new DockPanel{Height=38};signal=new Border{Width=6,Height=6,Background=B("teal"),CornerRadius=new CornerRadius(4),Margin=M(1,0,10)};Place(foot,signal,Dock.Left);
- Place(foot,T("清晏   0.16.0",11,"muted",false,true),Dock.Right);
+ Place(foot,T("清晏   0.17.0",11,"muted",false,true),Dock.Right);
  batchInfo=Btn("批次结果",BatchDetails,3);batchInfo.Margin=M(6,0,10,0);batchInfo.Height=29;
  batchInfo.Visibility=lastBatch==null?Visibility.Collapsed:Visibility.Visible;Place(foot,batchInfo,Dock.Right);
  stop=Btn("取消",()=>{job.Stop=true;job.Pause=false;},2);pause=Btn("暂停",()=>{job.Pause=!job.Pause;pause.Content=job.Pause?"继续":"暂停";},2);
@@ -275,8 +275,8 @@ public partial class Shell:Window{
  var emptyTitle=T("",16,"ink",true);var emptyHint=T("",12,"sub");emptyHint.Margin=M(0,7,0,0);emptyTitle.Margin=M(0,12,0,0);
  var empty=V(NavMark(page,true),emptyTitle,emptyHint);empty.Margin=M(0,31,0,0);empty.Tag=new Action(()=>{
   bool query=localFilter.Text.Length>0;
-  emptyTitle.Text=query?"没有匹配的项目":page==11&&disk==null?"查找旧环境与迭代版本":page==1?"暂无防护事件":page==9?"暂无记录":page==4?"暂无可显示的窗口或规则":page==8?"正在检查本机状态":"此视图暂无项目";
-  emptyHint.Text=query?"清除搜索或更换关键词":page==11&&disk==null?"选择「立即扫描」，也可先添加项目目录":page==1?"扫描状态以 Windows 安全中心为准":page==9?"操作完成后可在这里追溯结果":"可切换视图，或查看底部状态";
+  emptyTitle.Text=query?"没有匹配的项目":page==11&&disk==null?"查找旧环境与迭代版本":page==1?(virusView==2?"隔离区为空":virusView==3?"暂无防护事件":"暂无待处理的文件"):page==9?"暂无记录":page==4?"暂无可显示的窗口或规则":page==8?"正在检查本机状态":"此视图暂无项目";
+  emptyHint.Text=query?"清除搜索或更换关键词":page==11&&disk==null?"选择「立即扫描」，也可先添加项目目录":page==1?(virusView==3?"可在 Windows 安全中心查看保护历史":virusView==2?"已隔离的文件可以在这里恢复或清除":"覆盖范围和未检查项目见「扫描报告」"):page==9?"操作完成后可在这里追溯结果":"可切换视图，或查看底部状态";
  });
  host.SizeChanged+=(s,e)=>{emptyHint.Visibility=host.ActualHeight>156?Visibility.Visible:Visibility.Collapsed;};
  empty.HorizontalAlignment=HorizontalAlignment.Center;empty.IsHitTestVisible=false;

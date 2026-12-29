@@ -14,8 +14,8 @@ using System.Text;
 using System.Threading;
 using Microsoft.Win32;
 using System.Web.Script.Serialization;
-[assembly: AssemblyVersion("0.16.0.0")]
-[assembly: AssemblyFileVersion("0.16.0.0")]
+[assembly: AssemblyVersion("0.17.0.0")]
+[assembly: AssemblyFileVersion("0.17.0.0")]
 [assembly: AssemblyProduct("清晏")]
 [assembly: AssemblyTitle("清晏 · Windows 防护与清理")]
 [assembly: AssemblyDescription("本地安全状态、磁盘分析与应用管理")]
@@ -36,7 +36,7 @@ public class Row:INotifyPropertyChanged{
  public bool Match(string s)=>new SearchQuery(s).RowMatch(this);
 }
 public class Options{
- public string Theme="墨蓝";public bool UpdateBeforeScan=true,ConfirmExit=true,RequestAdmin=true,AutoPick=true,Daily=true, Usb=false, Quiet=true, Observe=true, Pop=true, AutoClean=false, Tray=true, Monitor=true;
+ public string Theme="墨蓝";public bool JointDefender=true,UseClam=false,UpdateBeforeScan=true,ConfirmExit=true,RequestAdmin=true,AutoPick=true,Daily=true, Usb=false, Quiet=true, Observe=true, Pop=true, AutoClean=false, Tray=true, Monitor=true;
  public bool AIEnabled=true; public int AIEvery=7, AIAge=7;public string AIClock="00:00",AIAnchor="",AIFolders="";
  public int Days=180, MB=100, Idle=8, Interval=1, Threshold=2048;
  public string Roots="",Exclusions="",LastMove="",Mode="恢复区";

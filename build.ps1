@@ -30,6 +30,17 @@ try {
     $work='artifacts\'+[guid]::NewGuid().ToString('N')
     $release=(New-Item -ItemType Directory -Path "$work\release\清晏").FullName
     $obj= (New-Item -ItemType Directory -Path "$work\obj").FullName
+    # The upstream runtime is distributed unchanged and verified both here and at launch.
+    $yrZip=Join-Path $PSScriptRoot 'artifacts\engines17\yara-x-v1.25.0-x86_64-pc-windows-msvc.zip'
+    if(!(Test-Path -LiteralPath $yrZip)){
+        [void](New-Item -ItemType Directory -Path (Split-Path $yrZip) -Force)
+        Invoke-WebRequest -Uri 'https://github.com/VirusTotal/yara-x/releases/download/v1.25.0/yara-x-v1.25.0-x86_64-pc-windows-msvc.zip' -OutFile "$obj\yr.zip"
+        $yrZip="$obj\yr.zip"
+    }
+    if((Get-FileHash -LiteralPath $yrZip).Hash -ne '9798c3bcb81652df005f00b9b72e92732c998e925a2973dbd2558ad6f5ccc0ea'){throw 'Unexpected YARA-X archive'}
+    $zipFile=[IO.Compression.ZipFile]::OpenRead($yrZip)
+    try{[IO.Compression.ZipFileExtensions]::ExtractToFile($zipFile.GetEntry('yr.exe'),"$release\yr.exe")}finally{$zipFile.Dispose()}
+    Copy-Item -LiteralPath 'resources/Engine-Notices.txt' -Destination $release
     # Ask the vendor's environment script for compiler paths without changing the parent process.
     $environment=& $env:ComSpec /d /c ('call "'+$vc+'" >nul && set')
     if($LASTEXITCODE){throw 'VC environment initialization failed.'}
@@ -59,6 +70,8 @@ try {
     $refs=@('System.IO.Compression.dll','System.IO.Compression.FileSystem.dll','System.Runtime.WindowsRuntime.dll','System.Runtime.InteropServices.WindowsRuntime.dll','System.Runtime.dll','System.Threading.Tasks.dll','System.dll','Microsoft.VisualBasic.dll','System.Core.dll','System.Drawing.dll','System.Windows.Forms.dll','System.Management.dll','System.Web.Extensions.dll','System.Xaml.dll','Microsoft.CSharp.dll','System.Xml.dll','System.Xml.Linq.dll','System.Security.dll','System.ServiceProcess.dll','WPF\WindowsBase.dll','WPF\PresentationCore.dll','WPF\PresentationFramework.dll')
     $r=@('/nologo','/langversion:latest','/codepage:65001','/optimize+','/unsafe+','/deterministic+','/platform:anycpu','/win32manifest:src/manifest.xml','/utf8output')
     foreach($ref in $refs){$r+="/reference:$fw\$ref"}
+    $r+='/resource:resources/offline.qdb,offline.qdb'
+    $r+='/resource:resources/clamav-1.5.5.sha256,clam.manifest'
     $r+='/resource:resources/Jade128.png,jade'
     $r+='/resource:resources/Lake.png,lake'
     $r+='/resource:resources/Overture.jpg,overture'
@@ -76,7 +89,7 @@ try {
     [IO.Compression.ZipFile]::CreateFromDirectory($release,$zip,[IO.Compression.CompressionLevel]::Optimal,$true,[Text.Encoding]::UTF8)
     [IO.Compression.ZipFile]::ExtractToDirectory($zip,(Join-Path $PSScriptRoot "$work\verify"),[Text.Encoding]::UTF8)
     $verified=Join-Path $PSScriptRoot "$work\verify\清晏"
-    if(@(Get-ChildItem -File -LiteralPath $verified).Count -ne 6){throw 'Unexpected package contents.'}
+    if(@(Get-ChildItem -File -LiteralPath $verified).Count -ne 8){throw 'Unexpected package contents.'}
     foreach($file in (Get-ChildItem -File -LiteralPath $release)){
         if((Get-FileHash -LiteralPath $file.FullName).Hash -ne (Get-FileHash -LiteralPath (Join-Path $verified $file.Name)).Hash){throw "Archive mismatch $($file.Name)"}
     }

@@ -28,7 +28,7 @@ static HWINEVENTHOOK hook;
 static NOTIFYICONDATAW icon{};
 static UINT restarted;
 static bool alarm=false;
-static bool confirmExit=true,daily=true,usb=false,clean=false,quiet=true,monitor=true,pop=true,observe=true,aiOn=true;
+static bool localUpdates=true,confirmExit=true,daily=true,usb=false,clean=false,quiet=true,monitor=true,pop=true,observe=true,aiOn=true;
 static int idleMinutes=8,every=1;
 static map<S,ULONGLONG> recent;
 static set<HWND> windows;
@@ -58,14 +58,15 @@ void load(){
  if(o.HasKey(k)&&(o.GetNamedValue(k).ValueType()!=JsonValueType::Number||o.GetNamedNumber(k)<1))throw 1;}
  for(auto k:{L"AIClock",L"AIAnchor",L"Exclusions",L"AIFolders",L"Theme"})
  if(o.HasKey(k)&&o.GetNamedValue(k).ValueType()!=JsonValueType::String)throw 1;
- for(auto k:{L"ConfirmExit",L"UpdateBeforeScan",L"AIEnabled",L"Daily",L"Usb",L"Monitor",L"AutoClean",L"Quiet",L"Pop",L"Observe"})
+ for(auto k:{L"UseClam",L"JointDefender",L"ConfirmExit",L"UpdateBeforeScan",L"AIEnabled",L"Daily",L"Usb",L"Monitor",L"AutoClean",L"Quiet",L"Pop",L"Observe"})
  if(o.HasKey(k)&&o.GetNamedValue(k).ValueType()!=JsonValueType::Boolean)throw 1;
+ localUpdates=o.GetNamedBoolean(L"UpdateBeforeScan",true);
  confirmExit=o.GetNamedBoolean(L"ConfirmExit",true);
  aiOn=o.GetNamedBoolean(L"AIEnabled",true);daily=o.GetNamedBoolean(L"Daily",true);usb=o.GetNamedBoolean(L"Usb",false);monitor=o.GetNamedBoolean(L"Monitor",true);
  clean=o.GetNamedBoolean(L"AutoClean",false);quiet=o.GetNamedBoolean(L"Quiet",true);
  pop=o.GetNamedBoolean(L"Pop",true);observe=o.GetNamedBoolean(L"Observe",true);idleMinutes=(int)o.GetNamedNumber(L"Idle",8);every=(int)o.GetNamedNumber(L"Interval",1);
  idleMinutes=clamp(idleMinutes,1,360);every=clamp(every,1,365);so=a;}}
- catch(...){so=~0ULL;clean=usb=pop=aiOn=observe=daily=monitor=false;}
+ catch(...){so=~0ULL;localUpdates=clean=usb=pop=aiOn=observe=daily=monitor=false;}
  if(b!=sr||!rulesValid){rules.clear();rulesValid=!b;if(b)try{
  auto xs=JsonArray::Parse(readText(L"rules.json"));vector<Rule> next;
  for(auto const& x:xs){auto o=x.GetObject();S act(o.GetNamedString(L"Action"));if(act!=L"放行"&&act!=L"拦截")throw 1;
@@ -130,6 +131,7 @@ void check(){
  LASTINPUTINFO li{sizeof(li),0};bool idle=GetLastInputInfo(&li)&&(GetTickCount()-li.dwTime)/60000>=(DWORD)idleMinutes;
  auto due=[](S name,ULONGLONG sec){auto old=stamp(name);return now()>old+sec*10000000ULL;};
  if(idle&&(daily&&due(L"quick.ok",86400ULL*every)||clean&&due(L"clean.ok",86400))&&due(L"attempt",10800))queue(L"idle");
+ else if(localUpdates&&due(L"local-db.ok",86400)&&due(L"local-db.try",3600))queue(L"definitions");
  else if(monitor&&due(L"watch",900))queue(L"watch");}
 void tray(DWORD what){
  icon.cbSize=sizeof(icon);icon.hWnd=mainWindow;icon.uID=8;icon.uFlags=NIF_ICON|NIF_TIP|NIF_MESSAGE;icon.uCallbackMessage=WM_APP+1;icon.hIcon=alarm?alarmIcon:normalIcon;

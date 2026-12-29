@@ -152,6 +152,7 @@ public static class Resident{
  if(mode=="ai"){AI.Due();return;}
  using(var m=new Mutex(true,Id+".Work",out bool ok)){if(!ok)return;
  var o=C.Opt;var w=new Work();
+ if(mode=="definitions"){if(o.UpdateBeforeScan)LocalScan.Update(o,w,false);return;}
  if(o.Monitor&&(mode=="idle"||mode=="watch")){try{bool deep=(DateTime.Now-Stamp("extended")).TotalHours>=6;var snap=Startup.Scan(w,deep).Where(r=>r.Kind!="范围提示").ToList();
  bool basic(StartupRow x)=>x.Kind=="登录项"||x.Kind=="登录配置"||x.Kind=="单次登录"||x.Kind=="启动目录";
  Watch("logon",snap.Where(basic).GroupBy(x=>x.Token).ToDictionary(x=>x.Key,x=>x.First().Name+" · "+x.First().Kind));
@@ -163,11 +164,11 @@ public static class Resident{
  C.Write(C.Data("watch"),C.Now);}catch(Exception e){C.Log("变动监测",e.Message);}}
  if(mode=="idle"){
  C.Write(C.Data("attempt"),C.Now);
- if(o.Daily&&Stamp("quick.ok").Date<=DateTime.Today.AddDays(-Math.Max(1,o.Interval)))try{Shield.Scan(1);C.Write(C.Data("quick.ok"),C.Now);}catch{}
+ if(o.Daily&&Stamp("quick.ok").Date<=DateTime.Today.AddDays(-Math.Max(1,o.Interval)))try{var scan=LocalScan.Scan(1,"",o,w,true);if(scan.Complete)C.Write(C.Data("quick.ok"),C.Now);}catch{}
  if(o.AutoClean&&Stamp("clean.ok").Date<DateTime.Today)try{
  var selected=Files.IdleCandidates(o,w);
  if(selected.Count>0)Vault.Batch(selected,"恢复区","",null,w,()=>C.Opt.AutoClean);C.Write(C.Data("clean.ok"),C.Now);}catch(Exception e){C.Log("自动整理",e.Message);}}
- else if(o.Usb&&mode.Length==3&&C.Local(mode)&&new DriveInfo(mode).DriveType==DriveType.Removable)Shield.Scan(3,mode);
+ else if(o.Usb&&mode.Length==3&&C.Local(mode)&&new DriveInfo(mode).DriveType==DriveType.Removable)LocalScan.Scan(3,mode,o,w,true);
  }}
  static void Watch(string name,Dictionary<string,string> now){
  string file="baseline-"+name+".json";var old=C.Get<Dictionary<string,string>>(file);

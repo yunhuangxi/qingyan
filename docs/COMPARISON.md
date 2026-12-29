@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [16 张功能图解](FEATURES.md) · [使用与隐私声明](../NOTICE.md)
 
-> 下文的清晏数据与下载体积对应 0.15.2。0.16.0 的[专项验证](BUILD.md#本次验证范围)单独记录。
+> 下表为历史测试，清晏版本是 **0.15.2**。当前 **0.17.0** 已可独立扫描，含 YARA-X 和本地指纹库，可选 ClamAV，ZIP 为 13.47 MiB。请参阅[新版测试范围与结果](ANTIVIRUS.md)。
 
 **主要想给 C 盘腾空间**，先看能否识别自己机器上的大文件、项目旧版和卸载残留。**主要想拦截病毒**，先看 Windows 安全中心里由谁提供实时防护。清晏 0.15.2 把文件管理和清理放在一起，查杀依赖本机 Microsoft Defender。
 
@@ -141,7 +141,7 @@ CPU 均值会受后台任务影响。例如后台前后两个约 60 秒区间，
 
 表中仅列已核实的功能。未列出某个入口不代表其他产品不支持。引擎和工具数量也不能换算成检测率。
 
-**已经安装第三方杀毒软件时**，Windows 可能自动停用 Defender 或改变其运行模式。清晏的查杀入口也会受影响。请先在 Windows 安全中心确认当前提供程序，详见 [Microsoft 关于防病毒兼容性的说明](https://learn.microsoft.com/zh-cn/defender-endpoint/microsoft-defender-antivirus-compatibility)。
+**已经安装第三方杀毒软件时**，Windows 可能自动停用 Defender 或改变其运行模式。0.15.2 的查杀入口也会受影响。0.17.0 的独立引擎可继续使用。请先在 Windows 安全中心确认当前提供程序，详见 [Microsoft 关于防病毒兼容性的说明](https://learn.microsoft.com/zh-cn/defender-endpoint/microsoft-defender-antivirus-compatibility)。
 
 ## 下载文件大小
 
@@ -152,7 +152,7 @@ CPU 均值会受后台任务影响。例如后台前后两个约 60 秒区间，
 | [360 安全卫士](https://bbs.360.cn/thread-15701809-1-1.html) · 离线安装包 | setup.exe，服务器标记 2026-12-24 | 111,736,200 | **106.56 MiB** |
 | [360 杀毒](https://www.360.cn/download/) · x64 标准包 | 7.0.0.1060I | 58,526,344 | **55.82 MiB** |
 
-清晏的 ZIP 不包含 Defender 引擎和病毒库。各家安装包包含的组件也不同。例如 [360 杀毒的版本说明](https://baoku.360.cn/News/10010116201.html)另列了带本地病毒库的增强包。上表只回答下载一次要传输多少数据，不能据此推算安装占用、后台内存、扫描速度或查杀效果。
+参测的清晏 0.15.2 ZIP 未包含 Defender 引擎和病毒库。各家安装包包含的组件也不同。例如 [360 杀毒的版本说明](https://baoku.360.cn/News/10010116201.html)另列了带本地病毒库的增强包。上表只回答下载一次要传输多少数据，不能据此推算安装占用、后台内存、扫描速度或查杀效果。
 
 <details>
 <summary>如何核对字节数和版本</summary>

@@ -59,7 +59,7 @@ class ProtectionCheck{
   Directory.CreateDirectory(root);C.Root=Path.Combine(root,"data");
   C.Write(C.Data("settings.json"),"{\"Tray\":false}");
   var opt=C.Opt;Check(opt.UpdateBeforeScan&&opt.ConfirmExit&&!opt.Tray&&!C.SettingsWarning,"old settings");
-  opt.AIEnabled=opt.Tray=opt.Monitor=opt.RequestAdmin=opt.Daily=false;C.Save(opt);
+  opt.JointDefender=opt.UpdateBeforeScan=opt.AIEnabled=opt.Tray=opt.Monitor=opt.RequestAdmin=opt.Daily=false;C.Save(opt);
   var now=DateTime.Now;var g=new GuardState{Known=true,Database="1.1",SignatureTime=now.AddHours(-23)};
   object Logic(string method,params object[] args)=>typeof(Shield).GetMethod(method,BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,args);
   Check(!(bool)Logic("NeedsUpdate",g,now),"fresh signatures");g.SignatureTime=now.AddDays(-1);
@@ -125,6 +125,20 @@ class ProtectionCheck{
     shell.Go(9);await Wait();Click(shell,All<Button>(shell).Select(x=>x.Content as string).First(x=>x!=null&&x.StartsWith("返回上次页面")));await Wait();
     Check((int)Field("page")==1,"safe page restored");
     choose="关闭";Click(shell,"病毒库详情");await Wait();Check(true,"intelligence dialog");
+    var fixtures=Directory.CreateDirectory(Path.Combine(new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory).Parent.FullName,"offline-"+Guid.NewGuid().ToString("N"))).FullName;
+    string[] samples={Path.Combine(fixtures,"无害示例 A.txt"),Path.Combine(fixtures,"sample B.txt")};
+    foreach(var fixture in samples)File.WriteAllText(fixture,"QINGYAN-LOCAL-SCAN-CHECK-17");
+    File.WriteAllText(Path.Combine(fixtures,"control.txt"),"clean");
+    Call("Antivirus",3,fixtures);await Wait();
+    Check(shell.table.Items.Count==2&&shell.table.Items.OfType<Row>().All(x=>x.Kind.Contains("YARA-X")),"offline hits shown");
+    Click(shell,"全选本页");await Wait();
+    Check(shell.table.SelectedItems.Count==2,"select local hits");
+    choose="加密隔离";Click(shell,"隔离所选");await Wait();
+    Check(samples.All(x=>!File.Exists(x))&&shell.table.Items.Count==0,"single confirmation isolates both files");
+    Click(shell,"打开隔离区");await Wait();await Task.Delay(350);
+    Check(shell.table.Items.Count==2,"isolation view");
+    Click(shell,"全选本页");await Wait();choose="恢复原件";Click(shell,"恢复所选");await Wait();
+    Check(samples.All(x=>File.ReadAllText(x)=="QINGYAN-LOCAL-SCAN-CHECK-17"),"batch restore in UI");
     using(var p=Holder(file)){
      bool blocked=false;
      try{Files.PreviewRemoval(file,opt,new Work(),true,true);}catch(IOException){blocked=true;}
