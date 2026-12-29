@@ -1,15 +1,15 @@
-# 清晏 0.13.0 · 项目迭代与批量启动管理
+# 清晏 0.14.6 · 大文件说明与批量卸载
 
 Windows 历史预览版。此标签保存该阶段的原始运行包，供功能对照。
 
-按项目归类旧构建和测试产物。启动项支持跨页勾选和批量调整，操作后保留搜索、来源筛选和当前页。
+解释大文件的可能来源、用途和删除影响。筛选后可跨页勾选，一次确认发起彻底卸载，逐项复核专属目录、残留文件和登记。
 
-**[下载 0.13.0 运行包](https://raw.githubusercontent.com/yunhuangxi/-/v0.13.0/packages/Qingyan-0.13.0-Windows.zip)**　[当前版本与制作背景](https://github.com/yunhuangxi/-)　[使用与隐私声明](https://github.com/yunhuangxi/-/blob/main/NOTICE.md)
+**[下载 0.14.6 运行包](https://raw.githubusercontent.com/yunhuangxi/-/v0.14.6/packages/Qingyan-0.14.6-Windows.zip)**　[当前版本与制作背景](https://github.com/yunhuangxi/-)　[使用与隐私声明](https://github.com/yunhuangxi/-/blob/main/NOTICE.md)
 
 请先退出旧托盘，完整解压到独立目录，再运行 `清晏.exe`。不同版本可能共用用户数据，建议用隔离账户和测试文件对照。
 
 本包未签名。早期的识别规则可能不完善，旧版本可能会启用后台计划。请先核对设置并备份重要数据，谨慎使用管理员权限、永久删除和卸载功能。
 
-本包 SHA-256 为 `e02f58a04eff332542ed0587e55261d34cf24a3df03121321de3612773349e4c`。
+本包 SHA-256 为 `7175d2cee06fc3fc71d9f4c355a55398d268ee3d4662686d6d605e97ec9a43f6`。
 
 字体授权全文随包提供。项目自有内容暂未指定通用开源许可证。
