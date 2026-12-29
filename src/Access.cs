@@ -4,6 +4,9 @@ using System.Windows.Controls;
 using System.ComponentModel;
 using System.Diagnostics;
 
+internal sealed class FileInUseException:IOException{
+ internal FileInUseException(string path):base("文件正在使用。可选择“强制删除”核对并关闭占用程序 · "+path){}
+}
 internal static class Access{
  internal static bool Denied(Exception ex){
   for(var e=ex;e!=null;e=e.InnerException){
@@ -19,7 +22,8 @@ internal static class Access{
   "Windows 拒绝当前账户访问。可在清晏中申请管理员权限。";
  internal static Exception Failure(int code,string path){
   if(code==5||code==740||code==1314)return new UnauthorizedAccessException(Explanation(C.Admin)+" · "+path);
-  string why=code==32||code==33?"文件正在使用。右键查看占用进程，关闭有关应用后重试":new Win32Exception(code).Message;
+  if(code==32||code==33)return new FileInUseException(path);
+  string why=new Win32Exception(code).Message;
   return new IOException(why+" · "+path);
  }
  internal static string Describe(Exception ex){

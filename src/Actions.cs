@@ -98,7 +98,8 @@ public partial class Shell{
   return new[]{Selected()};
  }
  void DeleteHighlighted()=>DeleteHighlightedCore(false);
- void DeleteHighlightedCore(bool elevated){
+ void ForceSelected()=>DeleteHighlightedCore(false,true);
+ void DeleteHighlightedCore(bool elevated,bool resolveBusy=false){
   var rows=Highlighted().ToList();
   if(AiPage){
    var files=new HashSet<Item>();
@@ -119,20 +120,21 @@ public partial class Shell{
     originals.Add(current.Pick.TryGetValue(f,out var saved)?saved:new FileRow(f,f.EnvId??f.Suggested));
   foreach(var f in rows.OfType<BrowserRow>().Where(x=>!x.Folder))
    originals.Add(new FileRow(new Item{P=f.Path,S=f.Size,Stamp=f.Stamp,Attr=f.Attr},(string)null));
-  DeleteTargets(paths,false,originals,asAdmin:elevated);
+  DeleteTargets(paths,false,originals,asAdmin:elevated,resolveBusy:resolveBusy);
  }
  void DeleteChecked()=>DeleteCheckedCore(false);
- void DeleteCheckedCore(bool elevated){
+ void DeleteCheckedCore(bool elevated,bool resolveBusy=false){
   var list=selected.Values.ToList();var marked=current.Marked.Keys.ToList();
-  if(list.Count+marked.Count==0){DeleteHighlightedCore(elevated);return;}
+  if(list.Count+marked.Count==0){DeleteHighlightedCore(elevated,resolveBusy);return;}
   if(AiPage&&marked.Count==0){DoFiles("永久删除");return;}
-  DeleteTargets(marked.Concat(list.Select(x=>x.Path)),false,list,asAdmin:elevated);
+  DeleteTargets(marked.Concat(list.Select(x=>x.Path)),false,list,asAdmin:elevated,resolveBusy:resolveBusy);
  }
  class DeleteBatch{
   public List<Files.Removal> Plans=new List<Files.Removal>();
   public List<string> Failed=new List<string>();public RemovedSet Done=new RemovedSet();public long Bytes;
   public bool Denied;
   public string RemotePath,RemoteBlocked;
+  public BusyReview Locks;
   public string Impacts="";
   public int LastCopies;
   public string Caption=>Plans.Count==1?Plans[0].Amount:Plans.Sum(x=>x.Bytes)>0?C.Fmt(Plans.Sum(x=>x.Bytes)):"仅空文件或空目录";
@@ -173,7 +175,7 @@ public partial class Shell{
   public Dictionary<string,FolderOwner> Products;
   public ServiceRequest Service;
   public string[] Paths;
-  public bool Folders;
+  public bool Folders,ResolveBusy;
   public Row Software;
   public AppFolder Measured;
   public int LastCopies;
@@ -196,7 +198,7 @@ public partial class Shell{
     try{
      var link=request.Products?[p];var software=link?.App??request.Software;var measured=link?.Measured??request.Measured;
      if(software!=null)Programs.VerifyAppPath(software,p,measured,inventory);
-     var plan=Files.PreviewRemoval(p,prefs,w,!onlyFolders,true);
+     var plan=Files.PreviewRemoval(p,prefs,w,!onlyFolders,true,request.ResolveBusy);
      if(measured!=null&&measured.DirectoryId!=plan.Root.Id)throw new IOException("目录在扫描后已替换，请刷新关联目录。");
      if(snapshots.TryGetValue(p,out var row)&&(plan.Root.Dir||row.File.Stamp!=plan.Root.Time||row.Size!=plan.Bytes||row.Identity!=null&&row.Identity!=plan.Root.Id))throw new Exception("扫描后文件已更改");
      if(request.RootIds.TryGetValue(p,out var previous)&&plan.Root.Id!=previous)throw new IOException("授权前后目标发生变化，请重新选择。");
@@ -215,6 +217,7 @@ public partial class Shell{
      (plan.Root.Dir?scope.Trees:scope.Exact).Add(plan.Target);
     batch.LastCopies=index.Dup.Values.Count(group=>group.Count>1&&group.All(x=>scope.Contains(x.P)));
    }
+   if(request.ResolveBusy)batch.Locks=BusyReview.Prepare(batch.Plans,prefs,w);
    return batch;
  }
  static string CommitDelete(DeleteRequest request,DeleteBatch batch,Work w){
@@ -234,8 +237,8 @@ public partial class Shell{
     return batch.Result(w.Stop);
  }
  void DeleteTargets(IEnumerable<string> targets,bool onlyFolders=false,List<FileRow> originals=null,Row software=null,AppFolder measured=null,bool asAdmin=false,
-  Dictionary<string,FolderOwner> products=null,Action<DeleteBatch,string> completed=null,string skipped=""){
-  var request=new DeleteRequest{Paths=targets.ToArray(),Folders=onlyFolders,Software=software,Measured=measured,Products=products};
+  Dictionary<string,FolderOwner> products=null,Action<DeleteBatch,string> completed=null,string skipped="",bool resolveBusy=false){
+  var request=new DeleteRequest{ResolveBusy=resolveBusy&&!asAdmin&&products==null&&software==null,Paths=targets.ToArray(),Folders=onlyFolders,Software=software,Measured=measured,Products=products};
   if(request.Paths.Length==0)throw new Exception("没有选择删除对象");
   foreach(var original in originals??Enumerable.Empty<FileRow>())request.Snapshots[original.Path]=original;
   void finish(DeleteBatch batch,string msg){
@@ -246,7 +249,7 @@ public partial class Shell{
      Message("未完成的项目",msg+"\n\n"+string.Join("\n\n",batch.Failed.Concat(batch.Plans.SelectMany(z=>z.Reasons)).Take(12)));
   }
   Run(w=>PrepareDelete(request,w,normalTab.Index),batch=>{
-   if(!C.Admin&&(asAdmin||batch.Denied)){
+   if(!C.Admin&&!request.ResolveBusy&&(asAdmin||batch.Denied)){
     bool ready=batch.Plans.Any(z=>z.CanRemove);
     var decision=asAdmin||products!=null?1:RetryChoice(batch,ready);
     if(decision==1){
@@ -265,8 +268,15 @@ public partial class Shell{
       (x.CanRemove?x.Skipped>0?"[部分内容]":"[整个文件夹]":"[保留]")+" "+products[x.Target].App.Name+"    "+x.Target+"    "+x.Amount))+
       "\n\n"+string.Join("\n",batch.Failed)+skipped;
    }
-   if(!Dialog("确认删除   ·   "+batch.Caption,intro+preview,"永久删除")){Status("已取消，扫描列表保持不变");return;}
-   Run(w=>CommitDelete(request,batch,w),msg=>finish(batch,msg),true);
+   int decisionMode=0;
+   if(batch.Locks!=null&&batch.Locks.Owners.Count>0){
+    decisionMode=AskCloseOwners(batch.Locks,preview);
+    if(decisionMode==0){Status("已取消，未结束进程或删除文件");return;}
+   }else if(!Dialog("确认删除   ·   "+batch.Caption,intro+preview+(batch.Locks?.Note??""),"永久删除")){Status("已取消，扫描列表保持不变");return;}
+   Run(w=>{
+    string report=decisionMode==0?"":batch.Locks.Close(decisionMode==2,request.Preferences(),w);
+    return CommitDelete(request,batch,w)+report;
+   },msg=>finish(batch,msg),true);
   },true);
  }
 }

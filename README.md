@@ -2,7 +2,7 @@
 
 Windows 10 / 11 的绿色磁盘清理与系统管理工具。按软件和项目看空间占用，在同一个窗口预览文件、卸载软件、复查残留。
 
-**[下载清晏 0.15.2 · Windows ZIP · 3.46 MiB](https://raw.githubusercontent.com/yunhuangxi/-/v0.15.2/packages/Qingyan-0.15.2-Windows.zip)**　[16 张功能图解](docs/FEATURES.md)　[同机实测](#同一台电脑上的实测)　[产品对比](docs/COMPARISON.md)　[使用指南](docs/USAGE.md)
+**[下载清晏 0.16.0 · Windows ZIP · 3.47 MiB](https://raw.githubusercontent.com/yunhuangxi/-/v0.16.0/packages/Qingyan-0.16.0-Windows.zip)**　[16 张功能图解](docs/FEATURES.md)　[同机实测](#同一台电脑上的实测)　[产品对比](docs/COMPARISON.md)　[使用指南](docs/USAGE.md)
 
 [历史版本](CHANGELOG.md) · [源码构建](docs/BUILD.md) · [使用与隐私声明](NOTICE.md)
 
@@ -22,7 +22,20 @@ Windows 10 / 11 的绿色磁盘清理与系统管理工具。按软件和项目�
 
 所以我把清晏做成了解压即用的桌面程序，不放广告，不捆绑其他应用。首页留给常用操作。看一份清理结果时，我最想知道的是，**空间被谁占了？删掉有什么影响？哪些地方没查到？**
 
+## 0.16.0 更新了什么
+
+| 遇到的情况 | 操作 |
+| --- | --- |
+| 文件被后台程序占用 | 「文件管理 → 强制删除」显示占用程序、进程号和路径。可以尝试正常关闭，也可以确认强制结束后永久删除。 |
+| 想知道病毒库有没有更新 | 「病毒查杀 → 病毒库详情」显示版本、更新时间、引擎和网络检查签名。扫描前默认检查，满 24 小时尝试更新。 |
+| Defender 报告活动威胁 | 「处理活动威胁」会先列出项目，确认后请求 Defender 统一处理。单独处置请打开「保护历史」。 |
+| 上次窗口异常退出 | 在「恢复与记录」返回上次页面。清晏不会自动重放删除或结束进程操作。 |
+
+[强制删除和病毒查杀的使用说明](docs/USAGE.md#文件正被占用) · [测试方法与范围](docs/BUILD.md#本次验证范围)
+
 ## 同一台电脑上的实测
+
+下表记录 **0.15.2**。0.16.0 的验证覆盖了新版功能，尚未重跑整套对比。
 
 2026 年 12 月 29 日，Windows 11、20 个逻辑处理器、系统识别 31.14 GiB 物理内存。清晏、火绒和 Defender 在同一系统上运行。**清晏调用 Defender 查杀病毒**，所以表里单列清晏自身开销，也给出两者合计。各行存在重叠，请勿再次相加。
 
@@ -117,11 +130,11 @@ Windows 10 / 11 的绿色磁盘清理与系统管理工具。按软件和项目�
 在下载目录打开 PowerShell，运行以下命令，结果应与下方一致。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Qingyan-0.15.2-Windows.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Qingyan-0.16.0-Windows.zip
 ```
 
 ```text
-4DC0A198A8553585136CB7257B0134020E07A0279CE0390BE4F322845BD2A824
+B726CC2BCDF960CFF2FFB6AEC3032B607A14AA81F34E14D0D8BB89ED3BA904A6
 ```
 
 ## 使用边界

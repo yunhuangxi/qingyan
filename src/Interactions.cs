@@ -136,6 +136,7 @@ public partial class Shell{
     if(IsFileRow(pick)||pick is BrowserRow)action("重命名",RenameItem,"F2");
     if(page==2&&IsFileRow(pick))action("删除所在的整个文件夹",ShowFolderAction);
     action("删除所选",DeleteHighlighted,"Del");
+    if(!AiPage)action("强制删除…",ForceSelected);
     if(!C.Admin&&!AiPage)action("以管理员权限删除所选",()=>DeleteHighlightedCore(true));
    }
    if(C.Local(pick?.Path))action("复制路径",CopyPaths);action("属性与详情",Details);

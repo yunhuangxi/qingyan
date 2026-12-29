@@ -190,7 +190,9 @@ public partial class Shell{
   acts["只选本页，替换旧勾选"]=()=>SelectRange(false,true,true);
   acts["只选本类筛选结果，替换旧勾选"]=()=>SelectRange(true,true,true);
  }
- if(!AiPage){acts["查看归属与删除影响"]=Details;acts["相似图片"]=()=>ReviewMode("相似图片");acts["直接删除所选文件所在文件夹"]=ShowFolderAction;acts["按组保留一份，勾选本页重复副本"]=SelectDuplicates;
+ if(!AiPage){acts["强制删除所选…"]=ForceSelected;
+ if(selected.Count+current.Marked.Count>0)acts["强制删除勾选…"]=()=>DeleteCheckedCore(false,true);
+ acts["查看归属与删除影响"]=Details;acts["相似图片"]=()=>ReviewMode("相似图片");acts["直接删除所选文件所在文件夹"]=ShowFolderAction;acts["按组保留一份，勾选本页重复副本"]=SelectDuplicates;
  acts["保护所在目录"]=()=>{var x=Selected() as FileRow;if(x==null)throw new Exception("请先展开并选择一个文件");string p=Path.GetDirectoryName(x.Path);opt.Exclusions+="|"+p;C.Save(opt);ResetDisk();Go(2);Status("已保护 "+p+"，请重新扫描。");};acts["打开系统存储清理"]=()=>C.Launch("ms-settings:storagesense");}
  if(!AiPage&&!C.Admin){
   if(selected.Count+current.Marked.Count>0)acts["以管理员权限删除勾选"]=()=>DeleteCheckedCore(true);

@@ -47,7 +47,9 @@ public partial class Shell:Window{
  timer.Tick+=(s,e)=>{ticks++;if(busy&&job!=null)Status(job.Pause?"已暂停  ·  可继续或取消":job.Info);if(!busy&&ticks%4==0&&pulse!=null)Safe(pulse);
  if(!busy&&ticks%10==0&&opt.Theme=="跟随系统"&&light!=LightNow())Theme();};
  timer.Start();
- Closing+=(s,e)=>{if(busy&&!closing){e.Cancel=true;Status("请先取消当前操作，或等待系统任务完成");return;}closing=true;timer.Stop();};
+ Closing+=(s,e)=>{if(!sessionEnding&&busy&&!closing){e.Cancel=true;Status("请先取消当前操作，或等待系统任务完成");return;}
+ if(tracked&&!sessionEnding&&!closing&&opt.ConfirmExit&&!ConfirmClose()){e.Cancel=true;return;}
+ closing=true;timer.Stop();};
  Loaded+=(s,e)=>{if(C.SettingsWarning)Status("配置异常，自动任务已暂停，请在偏好设置中核对并保存。",true);else if(Resident.OtherFolder())Status("其他目录的守护正在运行。请先退出旧托盘，再打开本版清晏。",true);else if(DesktopSession.Declined)Status("未授予管理员权限，当前以普通权限运行。",true);if(opt.Tray&&!C.Admin&&!trayOnStart){trayOnStart=true;Safe(()=>{Resident.Start();RefreshResident();});}};
  PreviewKeyDown+=(sender,e)=>SelectKey(e);
  PreviewKeyDown+=ChromeKeys;PreviewKeyDown+=Keys;
@@ -79,7 +81,7 @@ public partial class Shell:Window{
  Place(title,adminButton,Dock.Right);NavigationTools(title);
  Place(right,title,Dock.Top);
  var foot=new DockPanel{Height=38};signal=new Border{Width=6,Height=6,Background=B("teal"),CornerRadius=new CornerRadius(4),Margin=M(1,0,10)};Place(foot,signal,Dock.Left);
- Place(foot,T("清晏   0.15.2",11,"muted",false,true),Dock.Right);
+ Place(foot,T("清晏   0.16.0",11,"muted",false,true),Dock.Right);
  batchInfo=Btn("批次结果",BatchDetails,3);batchInfo.Margin=M(6,0,10,0);batchInfo.Height=29;
  batchInfo.Visibility=lastBatch==null?Visibility.Collapsed:Visibility.Visible;Place(foot,batchInfo,Dock.Right);
  stop=Btn("取消",()=>{job.Stop=true;job.Pause=false;},2);pause=Btn("暂停",()=>{job.Pause=!job.Pause;pause.Content=job.Pause?"继续":"暂停";},2);
@@ -139,7 +141,7 @@ public partial class Shell:Window{
  Status(job.Stop?"已停止":"本地数据已更新");Safe(()=>finish(val));}
  public void Go(int index){
  if(!busy){editorState=null;restoreDraft=null;diskViews.Clear();StopFilter();rowActions=null;bulkMatches=null;bulkBar=null;bulkPage=bulkClass=bulkClear=null;scanControls=null;}
- if(busy)return;if(index!=6)owners=null;RememberScan();if(page==12&&filter!=null&&index!=12)browserFilter=filter.Text;page=index;refreshApps=null;reloadApps=null;pulse=null;ticks=0;filter=null;table=null;pick=null;body=new DockPanel();content.Content=body;
+ if(busy)return;if(index!=6)owners=null;RememberScan();if(page==12&&filter!=null&&index!=12)browserFilter=filter.Text;page=index;RememberPage();refreshApps=null;reloadApps=null;pulse=null;ticks=0;filter=null;table=null;pick=null;body=new DockPanel();content.Content=body;
  for(int i=0;i<nav.Count;i++){
  PaintNav(nav[i],i,i==index);}
  if(crumb!=null)crumb.Text=(page==0?"工作台":page==2||page==5||page==11||page==12?"存储与应用":page==9||page==10?"管理":"监控与防护")+"    /    "+pages[page];

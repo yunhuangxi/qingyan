@@ -10,7 +10,7 @@ public partial class Files{
  public sealed class Removal {
   internal sealed class Node{
    public string Path,Id;public long Time,Size;public uint Attr;public bool Dir=>(Attr&16)!=0;
-   public List<Node> Children;public bool Keep,Skip;
+   public List<Node> Children;public bool Keep,Skip,Busy;
   }
   internal Node Root;
   internal bool Denied;
@@ -120,8 +120,8 @@ public partial class Files{
  if(h==new IntPtr(-1)){int err=Marshal.GetLastWin32Error();if(err==2)yield break;throw Access.Failure(err,p);}
  try{do{if(d.name!="."&&d.name!="..")yield return d;}while(FindNextFile(h,out d));int end=Marshal.GetLastWin32Error();if(end!=18)throw Access.Failure(end,p);}
  finally{FindClose(h);}}
- public static Removal PreviewRemoval(string raw,Options o,Work w,bool allowFile=false,bool partial=false)=>ReadTree(raw,o,w,allowFile,partial,false);
- static Removal ReadTree(string raw,Options o,Work w,bool allowFile,bool partial,bool inventory){
+ public static Removal PreviewRemoval(string raw,Options o,Work w,bool allowFile=false,bool partial=false,bool resolveBusy=false)=>ReadTree(raw,o,w,allowFile,partial,false,resolveBusy);
+ static Removal ReadTree(string raw,Options o,Work w,bool allowFile,bool partial,bool inventory,bool resolveBusy=false){
  var p=Normalize(raw);FolderBoundary(p,o,!inventory);Guard(p);var plan=new Removal();
  var attr=GetFileAttributes(Long(p));if(attr==uint.MaxValue)throw Access.Failure(Marshal.GetLastWin32Error(),p);
  if(!allowFile&&(attr&16)==0)throw new IOException("请指定一个存在的文件夹");
@@ -129,8 +129,15 @@ public partial class Files{
  w.Check();if(depth>255)throw new IOException("嵌套层级过多，已停止");
  bool dir=(a&16)!=0;
  var blockedBy=ManualBlock(path,dir,a);if(blockedBy!="")throw new IOException(blockedBy+" · "+path);
- using(var h=InspectNode(path,!inventory,true,dir,a,out var meta)){
- var n=new Removal.Node{Path=path,Id=meta.ID,Attr=meta.a,Time=((long)meta.w2<<32)|meta.w1,Size=dir?0:((long)meta.hi<<32)|meta.lo};
+ bool busyFile=false;
+ SafeFileHandle inspect(out FileInfoN info){
+  try{return InspectNode(path,!inventory,true,dir,a,out info);}
+  catch(FileInUseException)when(!dir&&resolveBusy&&!inventory){
+   busyFile=true;return InspectNode(path,false,false,false,a,out info);
+  }
+ }
+ using(var h=inspect(out var meta)){
+ var n=new Removal.Node{Busy=busyFile,Path=path,Id=meta.ID,Attr=meta.a,Time=((long)meta.w2<<32)|meta.w1,Size=dir?0:((long)meta.hi<<32)|meta.lo};
  if((meta.a&1)!=0)plan.ReadOnlyCount++;
  if(depth>0&&plan.Preview.Count<80)plan.Preview.Add((dir?"[目录]  ":C.Fmt(n.Size)+"    ")+path.Substring(p.Length+1));
  if(dir){plan.DirectoryCount++;n.Children=new List<Removal.Node>();foreach(var child in Children(path)){
@@ -173,5 +180,5 @@ public partial class Files{
 }
 public partial class Shell{
  void PickFolderForRemoval(){var p=Folder("请选择要直接删除的具体文件夹。会先检查内容并显示预览。");if(p!="")PlanFolder(p);}
- void PlanFolder(string p){DeleteTargets(new[]{p},true);}
+ void PlanFolder(string p){DeleteTargets(new[]{p},true,resolveBusy:true);}
 }

@@ -40,6 +40,8 @@ public static class AppProcess{
  if(!IsProcessCritical(handle,out bool critical)||critical)throw new Exception("关键进程或系统未能确认状态，不可结束");}
  return p;
  }catch{p.Dispose();throw;}}
+ internal static bool CanClose(Row row){
+ try{using(var app=Verified(row))return !app.HasExited;}catch{return false;}}
  public static string Stop(Row snapshot,bool force){
  using(var app=Verified(snapshot)){
  if(!force){if(!app.CloseMainWindow())throw new Exception("没有可关闭的主窗口。确需停止后台任务时可选择“强制结束”。");

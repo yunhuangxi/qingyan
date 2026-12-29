@@ -8,7 +8,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 
-// Read-only resource queries. Ending an application requires the regular process controls.
+// Restart Manager is used only to identify resource owners, never to shut them down.
 public static class FileOwners{
  [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
  struct Info {
@@ -25,18 +25,20 @@ public static class FileOwners{
  static extern int RmGetList(uint session,out uint needed,ref uint count,[Out]Info[] list,ref uint reasons);
  [DllImport("rstrtmgr.dll",ExactSpelling=true),DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
  static extern int RmEndSession(uint session);
- public static HashSet<string> Query(string file){
-  Files.Guard(file);if(!File.Exists(file))throw new IOException("请选中一个具体的本地文件。");
+ public static HashSet<string> Query(string file)=>Query(new[]{file},false);
+ internal static HashSet<string> Query(string[] files,bool appsOnly){
+  foreach(string file in files){Files.Guard(file);if(!File.Exists(file))throw new IOException("请选中一个具体的本地文件。");}
   void check(int rc){if(rc!=0)throw new Win32Exception(rc);}
   check(RmStartSession(out var session,0,new StringBuilder(33)));
   try{
-   check(RmRegisterResources(session,1,new[]{file},0,IntPtr.Zero,0,IntPtr.Zero));
+   check(RmRegisterResources(session,(uint)files.Length,files,0,IntPtr.Zero,0,IntPtr.Zero));
    uint reason=0,n=0;Info[] items=null;
    for(int i=0;i<4;i++){
     int code=RmGetList(session,out uint need,ref n,items,ref reason);
     if(code==234&&need>0&&need<65536){n=need;items=new Info[n];continue;}
     check(code);var ids=new HashSet<string>();
-    for(int j=0;j<n;j++){var x=items[j];ids.Add(x.pid+"-"+(((long)x.high<<32)|x.low));}return ids;
+    for(int j=0;j<n;j++){var x=items[j];if(appsOnly&&(x.type==3||x.type==4||x.type==1000||!string.IsNullOrEmpty(x.service)))continue;
+     ids.Add(x.pid+"-"+(((long)x.high<<32)|x.low));}return ids;
    }
    throw new IOException("占用状态正在变化，请重试。");
   }finally{RmEndSession(session);}

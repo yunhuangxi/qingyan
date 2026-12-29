@@ -14,8 +14,8 @@ using System.Text;
 using System.Threading;
 using Microsoft.Win32;
 using System.Web.Script.Serialization;
-[assembly: AssemblyVersion("0.15.2.0")]
-[assembly: AssemblyFileVersion("0.15.2.0")]
+[assembly: AssemblyVersion("0.16.0.0")]
+[assembly: AssemblyFileVersion("0.16.0.0")]
 [assembly: AssemblyProduct("清晏")]
 [assembly: AssemblyTitle("清晏 · Windows 防护与清理")]
 [assembly: AssemblyDescription("本地安全状态、磁盘分析与应用管理")]
@@ -36,7 +36,7 @@ public class Row:INotifyPropertyChanged{
  public bool Match(string s)=>new SearchQuery(s).RowMatch(this);
 }
 public class Options{
- public string Theme="墨蓝";public bool RequestAdmin=true,AutoPick=true,Daily=true, Usb=false, Quiet=true, Observe=true, Pop=true, AutoClean=false, Tray=true, Monitor=true;
+ public string Theme="墨蓝";public bool UpdateBeforeScan=true,ConfirmExit=true,RequestAdmin=true,AutoPick=true,Daily=true, Usb=false, Quiet=true, Observe=true, Pop=true, AutoClean=false, Tray=true, Monitor=true;
  public bool AIEnabled=true; public int AIEvery=7, AIAge=7;public string AIClock="00:00",AIAnchor="",AIFolders="";
  public int Days=180, MB=100, Idle=8, Interval=1, Threshold=2048;
  public string Roots="",Exclusions="",LastMove="",Mode="恢复区";
@@ -87,7 +87,7 @@ public static class C{
  public static Options Opt{get{
  try{var o=ReadOptions();SettingsWarning=false;return o;}
  catch(FileNotFoundException){SettingsWarning=false;return new Options();}
- catch{SettingsWarning=true;return new Options{AIEnabled=false,Monitor=false,Tray=false,Daily=false,AutoClean=false,AutoPick=false,Observe=false,Pop=false,Usb=false,RequestAdmin=false};}
+ catch{SettingsWarning=true;return new Options{UpdateBeforeScan=false,AIEnabled=false,Monitor=false,Tray=false,Daily=false,AutoClean=false,AutoPick=false,Observe=false,Pop=false,Usb=false,RequestAdmin=false};}
  }}
  public static void Save(Options x,bool repair=false){
  string file=Data("settings.json");
@@ -149,6 +149,7 @@ public static class MainApp{
  static void StartWindow(string[] args){
   var app=new System.Windows.Application();
   var window=new Shell();
+  window.TrackSession(app);
   window.Introduce(args);
   app.Run(window);
  }

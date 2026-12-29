@@ -33,6 +33,8 @@ public partial class Shell{
  var tray=check("打开清晏时启动后台守护",opt.Tray);
  var monitor=check("记录新增登录项与软件安装变动",opt.Monitor);
  var quiet=check("全屏时推迟空闲任务",opt.Quiet);
+ var updates=check("扫描前检查病毒库（满 24 小时更新）",opt.UpdateBeforeScan);
+ var exitPrompt=check("关闭界面或退出托盘前确认",opt.ConfirmExit);
  var daily=check("空闲自动快扫",opt.Daily);var usb=check("插入可移动盘时查毒",opt.Usb);
  var pop=check("拦截已确认的推广窗口",opt.Pop);var observe=check("记录未知推广窗口的来源",opt.Observe);
  var auto=check("每日空闲时暂存安全临时文件",opt.AutoClean);
@@ -44,8 +46,10 @@ public partial class Shell{
  void save(){
  if(auto.IsChecked==true&&!opt.AutoClean&&!Dialog("启用自动暂存","每天空闲时仅处理用户临时目录第一层、超过 7 天的 .tmp 文件。每次最多 10 个，单个小于 50 MB。只暂存到恢复区，不永久清除。","启用"))return;
  var n=C.Parse<Options>(C.Js(opt));n.Idle=read(idle,360);n.Interval=read(interval,365);n.Days=read(days,36500);n.MB=read(mb,10000000);n.Threshold=read(threshold,10000000);
+ n.UpdateBeforeScan=updates.IsChecked==true;n.ConfirmExit=exitPrompt.IsChecked==true;
  n.RequestAdmin=elevation.IsChecked==true;n.AutoPick=prepick.IsChecked==true;n.Daily=daily.IsChecked==true;n.Monitor=monitor.IsChecked==true;n.Pop=pop.IsChecked==true;n.Observe=observe.IsChecked==true;n.Tray=tray.IsChecked==true;n.Usb=usb.IsChecked==true;n.Quiet=quiet.IsChecked==true;n.AutoClean=auto.IsChecked==true;
  n.Exclusions=string.Join("|",exclude.Text.Split(new[]{'\n','\r',';','|'},StringSplitOptions.RemoveEmptyEntries).Select(s=>Files.Normalize(s.Trim())));
+ if(!C.Admin&&opt.Tray&&!n.Tray&&!AllowTrayExit())return;
  if(login.IsChecked!=Resident.Login)Resident.Login=login.IsChecked==true;
  bool changed=n.Tray!=opt.Tray,reset=n.MB!=opt.MB||n.Exclusions!=opt.Exclusions,repair=C.SettingsWarning;
  C.Save(n,true);opt=n;if(reset)ResetDisk();if(changed&&!C.Admin){if(n.Tray)Resident.Start();else Resident.Exit();}
@@ -71,14 +75,14 @@ public partial class Shell{
  if(Resident.OtherFolder())block("正在运行其他目录的守护","右键退出旧托盘，再打开本版清晏。若需要登录启动，请在下方勾选并保存，让登录项指向本版。");
  if(C.SettingsWarning)block("配置读取异常","自动任务已暂停。请核对各项开关和保护目录。保存时会先备份异常文件。");
  block("外观","选择后立即生效。切换外观会保留当前填写的设置。",themes);
- block("操作权限","标题栏可随时打开管理员窗口。普通模式删除遇到权限不足，可单独授权本批操作，保留原扫描结果。",Wrap(elevation,prepick));
+ block("操作权限","标题栏可随时打开管理员窗口。普通模式删除遇到权限不足，可单独授权本批操作，保留原扫描结果。",Wrap(elevation,prepick,exitPrompt));
 
  block("托盘与静默守护","关闭主窗口释放界面内存。托盘右键可退出。登录项与软件约 15 分钟复核一次，扩展启动项约 6 小时一次。",Wrap(tray,login,monitor,quiet,pop,observe),
- Wrap(Btn("启动后台",()=>{if(C.Admin)throw new Exception("请在普通权限窗口启动托盘");Resident.Start();Status("已请求启动后台");}),Btn("退出后台",()=>{Resident.Exit();Status("已请求停止托盘守护");})));
- block("防护计划","自动任务依赖托盘运行，保留 Defender 现有保护策略。全屏延后不影响实时保护。",Wrap(daily,usb),Wrap(T("间隔天数"),interval,T("空闲分钟"),idle));
+ Wrap(Btn("启动后台",()=>{if(C.Admin)throw new Exception("请在普通权限窗口启动托盘");Resident.Start();Status("已请求启动后台");}),Btn("退出后台",()=>{if(!AllowTrayExit())return;Resident.Exit();Status("已请求停止托盘守护");})));
+ block("防护计划","自动任务依赖托盘运行，保留 Defender 现有保护策略。全屏延后不影响实时保护。",Wrap(daily,usb,updates),Wrap(T("间隔天数"),interval,T("空闲分钟"),idle));
  block("清理规则","这些阈值用于分类与提醒。文件时间取最后修改日期，不能证明文件已废弃。",Wrap(T("长期未改 / 天"),days,T("大文件 / MB"),mb,T("缓存提示 / MB"),threshold),auto);
  block("额外保护目录","每行一个本地路径。会列出大小，不允许勾选清理。",exclude,Wrap(Btn("添加目录",()=>{var s=Folder();if(s!="")exclude.AppendText((exclude.Text==""?"":"\n")+s);}),Btn("保存设置",save,1)));
- block("清晏  0.15.2   ·   本地预览版","不提供在线 AI，不上传文件或哈希。检查更新和安全情报时会调用系统服务。Windows 的云保护与遥测遵循系统设置。",
+ block("清晏  0.16.0   ·   本地预览版","不提供在线 AI，不上传文件或哈希。检查更新和安全情报时会调用系统服务。Windows 的云保护与遥测遵循系统设置。",
  Wrap(Btn("数据和迁移说明",()=>Message("迁移与移除","数据目录\n"+C.Root+"\n\n移动程序前请先取消登录启动并保存。退出托盘，迁移完整程序目录，再按需重新开启。删除程序前请先恢复所需文件并撤销清晏创建的网络限制。保留数据目录不会自动运行清晏。")),Btn("打开数据目录",()=>C.Launch(C.Data("")))));
- body.Children.Add(scroll);SaveDraft(scroll,false,login,elevation,prepick,tray,monitor,quiet,daily,usb,pop,observe,auto,idle,interval,days,mb,threshold,exclude);}
+ body.Children.Add(scroll);SaveDraft(scroll,false,login,elevation,prepick,exitPrompt,tray,monitor,quiet,daily,usb,updates,pop,observe,auto,idle,interval,days,mb,threshold,exclude);}
 }

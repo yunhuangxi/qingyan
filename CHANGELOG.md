@@ -1,11 +1,12 @@
 # 版本记录
 
-优先下载 **[清晏 0.15.2](https://raw.githubusercontent.com/yunhuangxi/-/v0.15.2/packages/Qingyan-0.15.2-Windows.zip)**。这是本轮迭代的最终交付版，仍按公开预览版提供。
+优先下载 **[清晏 0.16.0](https://raw.githubusercontent.com/yunhuangxi/-/v0.16.0/packages/Qingyan-0.16.0-Windows.zip)**。当前为公开预览版。
 
-从 17 个本地版本中保留 7 个代表版本。各条目概括相邻入选版本之间的变化，同一阶段的修复合并介绍。0.15.1 的启动动画性能问题由 0.15.2 接续处理，因此没有单独收录。
+仓库保留本次更新和之前的 7 个代表版本。各条目概括相邻入选版本之间的变化，同一阶段的修复合并介绍。0.15.1 的启动动画性能问题由 0.15.2 接续处理，因此没有单独收录。
 
 | 版本 | 里程碑 | 运行包 |
 | --- | --- | --- |
+| [v0.16.0](https://github.com/yunhuangxi/-/tree/v0.16.0) | 安全情报与占用文件处理 | [下载 ZIP · 3.47 MiB](https://raw.githubusercontent.com/yunhuangxi/-/v0.16.0/packages/Qingyan-0.16.0-Windows.zip) |
 | [v0.15.2](https://github.com/yunhuangxi/-/tree/v0.15.2) | 湖光启动优化 | [下载 ZIP · 3.46 MiB](https://raw.githubusercontent.com/yunhuangxi/-/v0.15.2/packages/Qingyan-0.15.2-Windows.zip) |
 | [v0.15.0](https://github.com/yunhuangxi/-/tree/v0.15.0) | 湖光界面 | [下载 ZIP · 3.10 MiB](https://raw.githubusercontent.com/yunhuangxi/-/v0.15.0/packages/Qingyan-0.15.0-Windows.zip) |
 | [v0.14.6](https://github.com/yunhuangxi/-/tree/v0.14.6) | 大文件说明与批量卸载 | [下载 ZIP · 1.14 MiB](https://raw.githubusercontent.com/yunhuangxi/-/v0.14.6/packages/Qingyan-0.14.6-Windows.zip) |
@@ -17,6 +18,13 @@
 各版本保留 Windows 原始压缩包，仅统一外部文件名。压缩包内启动入口为 `清晏.exe`。所有版本的 SHA-256 见 [校验清单](SHA256SUMS)。
 
 ## 各版本的主要变化
+
+### 0.16.0　安全情报与占用文件处理
+
+- 快扫、全盘扫描、指定文件和目录扫描共用病毒库检查。过期时自动请求更新，显示前后版本。网络或策略阻止更新时，提示原因并尝试使用现有引擎。
+- 新增病毒库详情与活动威胁处理。提交前复核清单，提交后重新读取 Defender 状态。
+- 文件管理和深度清理支持强制删除。显示占用程序，提供正常关闭和强制结束两种选择。删除前检查文件和目录是否发生变化。
+- 增加可关闭的退出确认。在下一次启动时提示上次未正常关闭的窗口，可返回原页面。没有加装内核驱动。
 
 ### 0.15.2　湖光启动优化
 

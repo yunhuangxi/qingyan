@@ -83,7 +83,7 @@ public partial class Shell{
   Tools(jump("桌面",Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)),jump("下载",Path.Combine(home,"Downloads")),jump("文档",Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)),jump("图片",Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)),jump("应用数据",Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)),Btn("刷新",()=>ReadDirectory(browserDir,false,true),2));
   var more=Btn("更多  ▾",()=>{},2);more.Click+=(s,e)=>Menu(more,new Dictionary<string,Action>{{"剪切    Ctrl+X",()=>CopyItems(true)},{"复制路径",CopyPaths},{"在资源管理器中显示",()=>C.Reveal(Selected().Path)},{"详细属性",Details}});
   Results(new[]{"名称|Name|3.2","类型|Kind|1.1","大小|Value|1.2","修改时间|When|2.0","属性|Note|1.2"},false,
-   Btn("打开",OpenSelected,1),Btn("预览",PreviewSelected),Btn("复制",()=>CopyItems(false)),Btn("粘贴",PasteItems),Btn("重命名",RenameItem),Btn("删除所选",DeleteHighlighted,4),more);
+   Btn("打开",OpenSelected,1),Btn("预览",PreviewSelected),Btn("复制",()=>CopyItems(false)),Btn("粘贴",PasteItems),Btn("重命名",RenameItem),Btn("删除所选",DeleteHighlighted,4),Btn("强制删除",ForceSelected),more);
   ReadDirectory(browserDir,false,true);
  }
  void Visit(string path){

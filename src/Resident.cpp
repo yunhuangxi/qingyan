@@ -28,7 +28,7 @@ static HWINEVENTHOOK hook;
 static NOTIFYICONDATAW icon{};
 static UINT restarted;
 static bool alarm=false;
-static bool daily=true,usb=false,clean=false,quiet=true,monitor=true,pop=true,observe=true,aiOn=true;
+static bool confirmExit=true,daily=true,usb=false,clean=false,quiet=true,monitor=true,pop=true,observe=true,aiOn=true;
 static int idleMinutes=8,every=1;
 static map<S,ULONGLONG> recent;
 static set<HWND> windows;
@@ -58,8 +58,9 @@ void load(){
  if(o.HasKey(k)&&(o.GetNamedValue(k).ValueType()!=JsonValueType::Number||o.GetNamedNumber(k)<1))throw 1;}
  for(auto k:{L"AIClock",L"AIAnchor",L"Exclusions",L"AIFolders",L"Theme"})
  if(o.HasKey(k)&&o.GetNamedValue(k).ValueType()!=JsonValueType::String)throw 1;
- for(auto k:{L"AIEnabled",L"Daily",L"Usb",L"Monitor",L"AutoClean",L"Quiet",L"Pop",L"Observe"})
+ for(auto k:{L"ConfirmExit",L"UpdateBeforeScan",L"AIEnabled",L"Daily",L"Usb",L"Monitor",L"AutoClean",L"Quiet",L"Pop",L"Observe"})
  if(o.HasKey(k)&&o.GetNamedValue(k).ValueType()!=JsonValueType::Boolean)throw 1;
+ confirmExit=o.GetNamedBoolean(L"ConfirmExit",true);
  aiOn=o.GetNamedBoolean(L"AIEnabled",true);daily=o.GetNamedBoolean(L"Daily",true);usb=o.GetNamedBoolean(L"Usb",false);monitor=o.GetNamedBoolean(L"Monitor",true);
  clean=o.GetNamedBoolean(L"AutoClean",false);quiet=o.GetNamedBoolean(L"Quiet",true);
  pop=o.GetNamedBoolean(L"Pop",true);observe=o.GetNamedBoolean(L"Observe",true);idleMinutes=(int)o.GetNamedNumber(L"Idle",8);every=(int)o.GetNamedNumber(L"Interval",1);
@@ -142,7 +143,8 @@ LRESULT CALLBACK handle(HWND h,UINT msg,WPARAM w,LPARAM l){
  switch(msg){
  case WM_APP+1:if(l==WM_LBUTTONDBLCLK)openMain();else if(l==WM_RBUTTONUP){
  HMENU m=CreatePopupMenu();AppendMenuW(m,MF_STRING,1,L"打开清晏");AppendMenuW(m,MF_STRING,2,L"退出后台守护");
- POINT p;GetCursorPos(&p);SetForegroundWindow(h);int id=TrackPopupMenu(m,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,h,nullptr);DestroyMenu(m);if(id==1)openMain();if(id==2)DestroyWindow(h);}return 0;
+ POINT p;GetCursorPos(&p);SetForegroundWindow(h);int id=TrackPopupMenu(m,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,h,nullptr);DestroyMenu(m);if(id==1)openMain();if(id==2){load();
+ if(!confirmExit||MessageBoxW(h,L"退出后，清晏的计划任务和弹窗监测会暂停。确定退出后台守护？",L"清晏",MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION)==IDYES)DestroyWindow(h);}}return 0;
  case WM_DEVICECHANGE:if(w==DBT_DEVICEARRIVAL&&usb&&l&&((DEV_BROADCAST_HDR*)l)->dbch_devicetype==DBT_DEVTYP_VOLUME){
  DWORD mask=((DEV_BROADCAST_VOLUME*)l)->dbcv_unitmask;
  for(int i=0;i<26;i++)if(mask&(1<<i)){S root=S(1,(wchar_t)(L'A'+i))+L":\\";if(GetDriveTypeW(root.c_str())==DRIVE_REMOVABLE)queue(root);}}break;

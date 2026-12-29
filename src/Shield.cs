@@ -13,21 +13,31 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 public class GuardState{
  public string Mode="待核实",Database="未读取",Last="未读取",Status="防护待确认",Reason="尚未获取系统防护状态";
- public bool Good,Alert,Known; public int Age=-1;
+ public string Updated="未记录",Engine="",Network="";
+ public DateTime? SignatureTime;
+ public readonly List<string> Threats=new List<string>();
+ public bool Good,Alert,Known,ThreatsKnown; public int Age=-1;
 }
-public static class Shield{
+public static partial class Shield{
  const string ns=@"root\Microsoft\Windows\Defender";
  static string Date(string s)=>C.Safe(()=>ManagementDateTimeConverter.ToDateTime(s).ToString("yyyy-MM-dd HH:mm"),"未记录");
  public static GuardState Read(){
  var x=new GuardState();
  try{foreach(var s in C.Wmi("SELECT * FROM MSFT_MpComputerStatus",ns)){
  x.Mode=C.Read(s,"AMRunningMode");if(x.Mode=="")x.Mode="Defender";x.Last=Date(C.Read(s,"QuickScanEndTime"));
- x.Database=C.Read(s,"AntivirusSignatureVersion");int.TryParse(C.Read(s,"AntivirusSignatureAge"),out x.Age);
+ x.Database=C.Read(s,"AntivirusSignatureVersion");if(!int.TryParse(C.Read(s,"AntivirusSignatureAge"),out x.Age))x.Age=-1;
+ x.Engine=C.Read(s,"AMEngineVersion");x.Network=C.Read(s,"NISSignatureVersion");
+ string stamp=C.Read(s,"AntivirusSignatureLastUpdated");
+ x.Updated=Date(stamp);x.SignatureTime=C.Safe<DateTime?>(()=>ManagementDateTimeConverter.ToDateTime(stamp),null);
  x.Good=C.Read(s,"RealTimeProtectionEnabled")=="True"&&C.Read(s,"AntivirusEnabled")=="True";x.Known=true;
  x.Status=x.Good?"实时防护已开启":"实时防护待确认";x.Reason=x.Good?"Microsoft Defender 正在提供实时防护":"请到 Windows 安全中心检查当前防护提供程序";
  if(x.Age>7){x.Status="病毒库待更新";x.Reason="病毒库已超过 7 天，请更新安全情报";x.Alert=true;}
  }
- foreach(var s in C.Wmi("SELECT * FROM MSFT_MpThreat",ns))if(C.Read(s,"IsActive")=="True"){x.Alert=true;x.Status="发现待处理威胁";x.Reason="请打开 Windows 安全中心查看威胁处置结果";break;}
+ foreach(var s in C.Wmi("SELECT * FROM MSFT_MpThreat",ns)){
+ string active=C.Read(s,"IsActive");if(active=="False")continue;
+ string id=C.Read(s,"ThreatID");if(active!="True"||string.IsNullOrEmpty(id))throw new InvalidDataException("威胁清单不完整");
+ x.Threats.Add(id+"  ·  "+C.Read(s,"ThreatName"));x.Alert=true;x.Status="发现待处理威胁";x.Reason="请核对活动威胁及保护历史";}
+ x.Threats.Sort(StringComparer.Ordinal);x.ThreatsKnown=true;
  }catch(Exception e){x.Reason="未能完整核对防护信息 · "+C.Human(e);if(x.Known)x.Status="状态需复核";x.Good=false;}
  return x;}
  public static List<Row> Events(int max=80){
@@ -40,14 +50,21 @@ public static class Shield{
  }catch(Exception e){list.Add(new Row("系统日志不可用","权限提示","未读取",e.Message));}return list;}
  public static string Scan(int type,string path="",Work w=null){
  var s=Read();if(!s.Known)throw new Exception(s.Reason);
+ if(type<0||type>3)throw new ArgumentOutOfRangeException(nameof(type));
  string tool=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),@"Windows Defender\MpCmdRun.exe");
  if(!File.Exists(tool))throw new Exception("未找到 Defender 命令行工具，请打开 Windows 安全中心");
  string label=new[]{"更新安全情报","快速扫描","全盘扫描","指定扫描"}[type];string args=type==0?"-SignatureUpdate":"-Scan -ScanType "+type;
  if(type==3){var p=Files.Normalize(path);if(!File.Exists(p)&&!Directory.Exists(p))throw new Exception("扫描路径无效");args+=" -File "+C.Quote(p);}
+ string note="";
+ if(type!=0&&C.Opt.UpdateBeforeScan&&NeedsUpdate(s,DateTime.Now)){
+ try{note=AutoUpdate(w)+"  ·  ";}
+ catch(Exception e){note="更新失败，继续使用本机病毒库  ·  ";C.Log("病毒防护",note,C.Human(e),true);}}
  C.Log("病毒防护",label+" · 已请求",path);
  if(w!=null)w.Info="Defender 正在"+label+"，耗时取决于扫描范围";
  try{var msg=C.Proc(tool,args,type==0?900000:86400000,false);C.Log("病毒防护",label+" · 引擎已返回",C.Limit(msg,400));
- return label+"已结束，请核对最近的引擎事件与保护历史。";}
+ var now=Read();
+ string result=type==0?UpdateResult(s,now):note+label+"已结束  ·  "+ThreatSummary(now);
+ C.Log("病毒防护",result,"",now.Alert);return result;}
  catch(Exception e){C.Log("防护异常",label+"未正常结束",C.Human(e),true);throw;}}
 }
 public class WinRow:Row{public string Class,Title;public int Pid;public IntPtr Handle;}

@@ -113,10 +113,10 @@ public partial class Shell{
  Run(w=>Shield.Scan(n,target,w),x=>{Go(1);Status(x);});}
  Button Security()=>Btn("Windows 安全中心",()=>C.Launch("windowsdefender:"));
  void Virus(){
- Heading("病毒查杀","使用 Microsoft Defender 扫描。隔离和放行操作在 Windows 安全中心完成。",Security());
+ Heading("病毒查杀","使用 Microsoft Defender 检查文件、更新安全情报和处理活动威胁。",Security());
  var state=Readouts("防护状态","病毒库","最近快扫","空闲快扫");
  Tools(Btn("快速扫描",()=>Antivirus(1),1),Btn("全盘扫描",()=>Antivirus(2)),Btn("扫描目录",()=>{var p=Folder();if(p!="")Antivirus(3,p);}),Btn("扫描文件",()=>{var d=new Microsoft.Win32.OpenFileDialog();if(d.ShowDialog()==true)Antivirus(3,d.FileName);}),Btn("更新病毒库",()=>Antivirus(0)),Btn("刷新",()=>Go(1),2));
- Results(new[]{"事件|Name|1.5","类别|Kind|1.1","时间|When|2","编号|Note|1.2"},false,Btn("保护历史",()=>C.Launch("windowsdefender://history")),Btn("扫描计划",()=>Go(10)));
+ Results(new[]{"事件|Name|1.5","类别|Kind|1.1","时间|When|2","编号|Note|1.2"},false,Btn("病毒库详情",ShowIntelligence),Btn("处理活动威胁",ReviewThreats),Btn("保护历史",()=>C.Launch("windowsdefender://history")),Btn("扫描计划",()=>Go(10)));
  RefreshDef(state);
  var view=table;
  async void events(){

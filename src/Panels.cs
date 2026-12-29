@@ -275,6 +275,7 @@ public partial class Shell{
   });}
  void History(){
  Heading("恢复与记录","文件恢复区与 Defender 病毒隔离区相互独立。恢复到原位置，不覆盖新文件。",Btn("标为已读",()=>{C.Write(C.Data("read"),C.Now);Status("本地提醒已读");},3));
+ if(resumePage>=0)Tools(Btn("返回上次页面  ·  "+pages[resumePage],()=>{int n=resumePage;resumePage=-1;Go(n);},1));
  void group(int n){histMode=n;Go(9);}
  TabStrip(3,histMode,Btn("活动记录",()=>group(0),histMode==0?3:0),Btn("文件恢复区",()=>group(1),histMode==1?3:0),Btn("启动变动",()=>group(2),histMode==2?3:0),Btn("安全历史",()=>C.Launch("windowsdefender://history")),Btn("系统还原",()=>Launch("rstrui.exe")));
  if(histMode==1){
