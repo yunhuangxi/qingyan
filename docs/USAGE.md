@@ -1,5 +1,7 @@
 # 清晏 0.15.2 使用指南
 
+[按界面找功能 · 16 张图解](FEATURES.md) · [与火绒、360 等产品对比](COMPARISON.md)
+
 ## 第一次运行
 
 1. [下载 Windows 包](https://raw.githubusercontent.com/yunhuangxi/-/v0.15.2/packages/Qingyan-0.15.2-Windows.zip)，[核对文件](../README.md#下载与核对)后，完整解压到固定目录。包内有两个程序、两份字体和两份字体许可证。
