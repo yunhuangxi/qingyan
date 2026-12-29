@@ -1,0 +1,16 @@
+* text=auto
+*.cs -text
+*.xml -text
+*.xaml -text
+*.rc -text
+*.cpp -text
+*.md text eol=lf
+*.ps1 text eol=lf
+*.py text eol=lf
+*.txt -text
+SHA256SUMS text eol=lf
+*.zip binary
+*.ico binary
+*.png binary
+*.jpg binary
+*.ttf binary
